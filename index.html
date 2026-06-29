@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en" class="dark h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AuraAcademy // AI Study Workspace & Defense Prep</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght=300;400;500;600;700;800&family=JetBrains+Mono:wght=400;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f5f3ff',
+                            100: '#ede9fe',
+                            500: '#8b5cf6',
+                            600: '#7c3aed',
+                            700: '#6d28d9',
+                            800: '#5b21b6',
+                            900: '#4c1d95',
+                            darkBg: '#09080f',
+                            cardBg: '#131122',
+                            cardBorder: '#231f3d'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #09080f; }
+        ::-webkit-scrollbar-thumb { background: #2d264f; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #8b5cf6; }
+        .glass-panel { background: rgba(19, 17, 34, 0.75); backdrop-filter: blur(12px); border: 1px solid rgba(139, 92, 246, 0.15); }
+        .neon-glow { box-shadow: 0 0 15px rgba(139, 92, 246, 0.35); }
+        .text-glow { text-shadow: 0 0 10px rgba(139, 92, 246, 0.5); }
+        @media (max-width: 767px) { .mobile-hidden { display: none !important; } }
+    </style>
+</head>
+<body class="bg-brand-darkBg text-gray-200 h-full font-sans overflow-hidden flex flex-col">
+
+    <header class="glass-panel border-b border-brand-cardBorder px-4 py-3 flex flex-col md:flex-row items-center justify-between shrink-0 gap-3 z-30">
+        <div class="flex items-center space-x-3 w-full md:w-auto">
+            <div class="bg-gradient-to-tr from-brand-600 to-indigo-500 p-2 rounded-xl text-white flex items-center justify-center neon-glow">
+                <i class="fa-solid fa-graduation-cap text-lg"></i>
+            </div>
+            <div class="min-w-0">
+                <div class="flex items-center space-x-2">
+                    <span class="text-xs uppercase tracking-widest text-brand-500 font-extrabold text-glow">Gemini Academic Coach</span>
+                    <span class="text-[10px] bg-brand-900 text-brand-100 px-1.5 py-0.5 rounded font-mono">v1.9 Auto-Parser</span>
+                </div>
+                <h1 class="text-sm md:text-md font-bold tracking-tight text-white flex items-center gap-1.5">
+                    AuraAcademy <span class="text-gray-400 font-normal">|</span> <span class="text-gray-300 font-medium text-xs truncate max-w-[180px] md:max-w-[300px]" id="current-doc-header-title">Thesis_Speech_Synthesis_Transformers.pdf</span>
+                </h1>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-end gap-2 w-full md:w-auto">
+            <div class="flex items-center space-x-1.5 bg-brand-cardBg border border-brand-cardBorder px-2.5 py-1.5 rounded-lg w-full sm:w-auto">
+                <i class="fa-solid fa-key text-brand-500 text-xs"></i>
+                <input type="password" id="user-gemini-key" placeholder="Enter Gemini API Key..." class="bg-transparent text-xs text-gray-200 outline-none w-full sm:w-44 focus:ring-0" onchange="saveApiKey(this.value)" />
+                <button onclick="toggleKeyVisibility()" class="text-gray-400 hover:text-white text-xs px-1"><i class="fa-solid fa-eye" id="toggle-key-icon"></i></button>
+            </div>
+
+            <div class="flex items-center space-x-1.5 w-full sm:w-auto justify-end">
+                <button onclick="openPasteModal()" class="bg-brand-900 hover:bg-brand-800 border border-brand-cardBorder text-gray-300 text-xs px-3 py-2 rounded-lg font-medium transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-clipboard text-brand-500"></i><span class="hidden sm:inline">Paste Text</span>
+                </button>
+                <button onclick="triggerFileUpload()" class="bg-gradient-to-r from-brand-700 to-brand-600 hover:from-brand-600 hover:to-brand-500 text-white text-xs px-3.5 py-2 rounded-lg font-bold tracking-wide transition flex items-center gap-1.5 shadow-md">
+                    <i class="fa-solid fa-cloud-arrow-up text-sm"></i><span>Upload PDF</span>
+                </button>
+            </div> <!--add button language-->
+		<button onclick="toggleLanguage()" class="bg-brand-900 border border-brand-cardBorder text-gray-300 text-[10px] px-2 py-1 rounded hover:text-white transition">
+    <i class="fa-solid fa-language"></i> <span id="lang-btn-text">FR</span>
+</button>
+            <input type="file" id="real-pdf-uploader" accept=".pdf" class="hidden" onchange="handleRealUpload(event)">
+        </div>
+    </header>
+
+    <div class="md:hidden bg-brand-cardBg border-b border-brand-cardBorder flex overflow-x-auto shrink-0 z-20 scrollbar-none">
+        <button onclick="switchMobileTab('structure')" class="mobile-tab-btn active flex-1 py-3 px-2 text-center text-xs font-semibold border-b-2 border-brand-500 text-brand-500 whitespace-nowrap transition"><i class="fa-solid fa-folder-tree mr-1"></i> Structure</button>
+        <button onclick="switchMobileTab('pdf')" class="mobile-tab-btn flex-1 py-3 px-2 text-center text-xs font-semibold border-b-2 border-transparent text-gray-400 whitespace-nowrap transition"><i class="fa-solid fa-file-pdf mr-1"></i> PDF Reader</button>
+        <button onclick="switchMobileTab('chat')" class="mobile-tab-btn flex-1 py-3 px-2 text-center text-xs font-semibold border-b-2 border-transparent text-gray-400 whitespace-nowrap transition"><i class="fa-solid fa-robot mr-1"></i> AI & Tools</button>
+    </div>
+
+    <main class="flex-1 flex overflow-hidden relative">
+
+        <aside id="col-structure" class="w-full md:w-[25%] lg:w-[22%] border-r border-brand-cardBorder flex flex-col shrink-0 bg-brand-darkBg transition-all duration-300 z-10">
+            <div class="p-3.5 border-b border-brand-cardBorder space-y-2">
+                <div class="flex items-center justify-between">
+                    <label class="text-[11px] font-bold text-gray-400 tracking-wider uppercase">AI Context Targeting</label>
+                    <span class="text-[10px] text-brand-400 cursor-pointer hover:underline" onclick="showExplanationModal()"><i class="fa-solid fa-circle-info"></i> Guide</span>
+                </div>
+                <div class="bg-brand-cardBg p-2.5 rounded-lg border border-brand-cardBorder space-y-2">
+                    <div class="grid grid-cols-2 gap-2">
+                        <div><span class="text-[9px] text-gray-400 uppercase font-bold block mb-1">Start Page</span><select id="context-start-page" onchange="onContextRangeChange()" class="w-full bg-brand-darkBg border border-brand-cardBorder rounded p-1.5 text-xs text-gray-200 outline-none focus:border-brand-500"></select></div>
+                        <div><span class="text-[9px] text-gray-400 uppercase font-bold block mb-1">End Page</span><select id="context-end-page" onchange="onContextRangeChange()" class="w-full bg-brand-darkBg border border-brand-cardBorder rounded p-1.5 text-xs text-gray-200 outline-none focus:border-brand-500"></select></div>
+                    </div>
+                    <div class="text-[9px] text-brand-300 bg-brand-900/30 border border-brand-800/60 p-1.5 rounded flex items-center gap-1 font-mono">
+                        <i class="fa-solid fa-microchip"></i><span>Active Target: Pages <span id="range-badge-info" class="font-bold">1 to 5</span></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-3 space-y-1">
+                <div class="flex items-center justify-between text-[11px] font-bold text-gray-400 tracking-wider uppercase mb-2 px-1">
+                    <span>Document Hierarchy</span><span class="text-brand-500 font-mono text-[10px]" id="pages-count-indicator">5 Pages</span>
+                </div>
+                <div id="hierarchy-list" class="space-y-1.5"></div>
+            </div>
+
+            <div class="p-3.5 bg-brand-cardBg/60 border-t border-brand-cardBorder space-y-2">
+                <div class="flex items-center justify-between text-xs text-gray-400"><span>Reading Progress</span><span class="font-mono text-brand-400" id="reading-progress">20%</span></div>
+                <div class="w-full bg-brand-cardBorder h-1.5 rounded-full overflow-hidden"><div id="reading-progress-bar" class="bg-brand-600 h-full rounded-full transition-all duration-300" style="width: 20%"></div></div>
+                <div class="text-[10px] text-gray-500 flex items-center justify-between pt-1"><span>Academic Level: Master II</span><span id="word-count-badge">1,829 words</span></div>
+            </div>
+        </aside>
+
+        <section id="col-pdf-view" class="mobile-hidden md:flex flex-1 border-r border-brand-cardBorder flex flex-col bg-brand-cardBg/30 relative">
+            <div class="px-4 py-2.5 border-b border-brand-cardBorder bg-brand-darkBg/60 flex items-center justify-between shrink-0">
+                <div class="flex items-center space-x-2">
+                    <button onclick="changePage(-1)" class="p-1 px-2.5 rounded bg-brand-cardBg hover:bg-brand-cardBorder border border-brand-cardBorder text-gray-300 hover:text-white text-xs"><i class="fa-solid fa-chevron-up mr-1 text-[10px]"></i> Prev Page</button>
+                    <span class="text-xs font-mono text-gray-300 bg-brand-darkBg px-2 py-1 rounded">Page <span id="current-page-num" class="text-white font-bold">1</span> of <span id="total-pages-num">5</span></span>
+                    <button onclick="changePage(1)" class="p-1 px-2.5 rounded bg-brand-cardBg hover:bg-brand-cardBorder border border-brand-cardBorder text-gray-300 hover:text-white text-xs">Next Page <i class="fa-solid fa-chevron-down ml-1 text-[10px]"></i></button>
+                </div>
+                <div class="flex items-center space-x-2 animate-pulse" id="tts-audio-indicator" style="display: none;"><span class="text-[10px] text-brand-400 font-mono"><i class="fa-solid fa-volume-high"></i> Reading Aloud...</span></div>
+                <div class="flex items-center space-x-2">
+                    <button onclick="triggerSpeechSynthesizer()" class="p-1.5 px-3 rounded-lg bg-brand-900 border border-brand-cardBorder text-brand-400 hover:text-brand-300 text-xs font-bold flex items-center gap-1.5"><i class="fa-solid fa-headphones-simple"></i> ✨ Listen</button>
+                    <button onclick="adjustZoom(-0.1)" class="p-1 px-2 rounded bg-brand-cardBg hover:bg-brand-cardBorder text-gray-300 hover:text-white text-xs"><i class="fa-solid fa-magnifying-glass-minus"></i></button>
+                    <span id="zoom-indicator" class="text-xs font-mono text-gray-400">100%</span>
+                    <button onclick="adjustZoom(0.1)" class="p-1 px-2 rounded bg-brand-cardBg hover:bg-brand-cardBorder text-gray-300 hover:text-white text-xs"><i class="fa-solid fa-magnifying-glass-plus"></i></button>
+                </div>
+            </div>
+            <div class="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8 space-y-6 scroll-smooth" id="pdf-scroller">
+                <div id="pdf-pages-container" class="space-y-6 max-w-2xl mx-auto origin-top transition-transform duration-200"></div>
+            </div>
+        </section>
+
+        <section id="col-chat-ai" class="mobile-hidden md:flex md:w-[45%] lg:w-[40%] flex flex-col bg-brand-cardBg shrink-0 relative">
+            <div class="bg-brand-darkBg/80 p-1 border-b border-brand-cardBorder flex overflow-x-auto scrollbar-none shrink-0 z-10">
+                <button onclick="setActiveIntelTab('chat')" id="inteltab-chat" class="flex-1 py-2.5 px-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 bg-brand-600 text-white animate-pulse"><i class="fa-solid fa-robot text-brand-300"></i> ✨ AI Assistant</button>
+                <button onclick="setActiveIntelTab('quiz')" id="inteltab-quiz" class="flex-1 py-2.5 px-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 text-gray-400 hover:text-white"><i class="fa-solid fa-puzzle-piece"></i> ✨ AI Quiz</button>
+                <button onclick="" id="inteltab-defense" class="flex-1 py-2.5 px-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 text-gray-400 hover:text-white"><i class="fa-solid fa-user-tie"></i> ✨ Mock Defense</button>
+                <button onclick="setActiveIntelTab('resources')" id="inteltab-resources" class="flex-1 py-2.5 px-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 text-gray-400 hover:text-white"><i class="fa-solid fa-images"></i> Figures (<span id="fig-tab-count">3</span>)</button>
+            </div>
+
+            <div class="flex-1 overflow-hidden relative flex flex-col">
+
+                <div id="intelview-chat" class="absolute inset-0 flex flex-col">
+                    <div id="context-banner" class="bg-brand-900/30 border-b border-brand-800/40 px-3.5 py-2 text-xs flex items-center justify-between text-brand-300">
+                        <span class="truncate flex items-center gap-1.5"><i class="fa-solid fa-bullseye text-brand-400"></i> Context window: <strong id="context-focus-name">Pages 1 to 5</strong></span>
+                        <span class="text-[9px] font-mono bg-brand-900/60 px-1.5 py-0.5 rounded text-brand-400">Gemini Online</span>
+                    </div>
+                    <div id="chat-messages" class="flex-1 overflow-y-auto p-4 space-y-4"></div>
+                    <div id="quick-prompts-container" class="px-3 py-2 overflow-x-auto whitespace-nowrap bg-brand-darkBg/20 border-t border-brand-cardBorder flex gap-1.5"></div>
+                    <div class="p-3 border-t border-brand-cardBorder bg-brand-darkBg/80 space-y-2">
+                        <div class="flex items-center space-x-2">
+                            <input type="text" id="user-chat-input" onkeydown="handleChatKeyDown(event)" placeholder="Ask Gemini about the active page range..." class="flex-1 bg-brand-cardBg border border-brand-cardBorder focus:border-brand-500 rounded-lg py-2 px-3.5 text-xs text-gray-200 outline-none">
+                            <button onclick="sendUserMessage()" class="bg-brand-600 hover:bg-brand-500 text-white rounded-lg p-2.5 transition flex items-center justify-center shadow-lg"><i class="fa-solid fa-paper-plane text-xs"></i></button>
+                        </div>
+                        <div class="flex items-center justify-between text-[10px] text-gray-500">
+                            <span>Engine: gemini-2.5-flash</span><span onclick="clearChatHistory()" class="cursor-pointer hover:text-rose-400 transition"><i class="fa-solid fa-rotate"></i> Reset Chat</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="intelview-quiz" class="absolute inset-0 hidden overflow-y-auto p-4 space-y-4">
+                    <div id="quiz-setup-panel" class="space-y-4">
+                        <div class="bg-brand-darkBg/40 p-5 border border-brand-cardBorder rounded-xl space-y-4">
+                            <div class="flex items-center space-x-3 text-brand-400"><i class="fa-solid fa-puzzle-piece text-2xl"></i><div><h3 class="font-bold text-white text-sm">Automated MCQ Evaluator</h3><p class="text-[11px] text-gray-400">Customized questionnaires from your current context range.</p></div></div>
+                            <button onclick="startDynamicQuiz()" class="w-full py-2.5 bg-gradient-to-r from-brand-700 to-brand-600 hover:from-brand-600 text-white rounded-lg font-bold text-xs uppercase shadow-md flex items-center justify-center gap-1.5"><i class="fa-solid fa-bolt"></i> ✨ Generate Quiz</button>
+                        </div>
+                    </div>
+                    <div id="quiz-play-panel" class="hidden space-y-4">
+                        <div class="bg-brand-darkBg/40 border border-brand-cardBorder rounded-xl p-3.5 flex justify-between items-center">
+                            <div><span class="text-[10px] uppercase text-brand-400 font-bold">IN PROGRESS</span><h4 class="text-xs text-gray-400" id="quiz-progress-text">Question 1 of 3</h4></div>
+                            <div class="bg-brand-900/60 text-brand-300 font-mono text-[11px] px-2.5 py-1 rounded">Score: <span id="quiz-live-score" class="font-bold">0</span> pts</div>
+                        </div>
+                        <div class="bg-brand-darkBg/60 border border-brand-cardBorder rounded-xl p-5 space-y-4">
+                            <p class="text-xs font-semibold text-white" id="quiz-question-text">Loading...</p><div class="space-y-2" id="quiz-answers-container"></div>
+                            <div id="quiz-feedback-box" class="hidden p-3 bg-brand-900/40 border border-brand-800/60 rounded-lg text-xs text-brand-300"></div>
+                            <div class="flex justify-between pt-2"><button onclick="quitQuiz()" class="text-xs text-gray-400">Exit</button><button id="quiz-next-btn" onclick="nextQuizQuestion()" class="hidden py-1.5 px-4 bg-brand-600 text-white rounded text-xs font-bold">Next Question</button></div>
+                        </div>
+                    </div>
+                    <div id="quiz-report-panel" class="hidden bg-brand-cardBg border border-brand-cardBorder rounded-xl p-5 space-y-5">
+                        <div class="text-center"><h3 class="font-bold text-white text-sm">Evaluation Complete</h3><span class="text-lg font-bold text-brand-400" id="quiz-final-score">80%</span></div>
+                        <button onclick="resetQuiz()" class="w-full py-2 bg-brand-600 text-white rounded-lg text-xs font-bold">New Quiz</button>
+                    </div>
+                </div>
+
+                <div id="intelview-defense" class="absolute inset-0 hidden overflow-y-auto p-4 space-y-4">
+                    <div id="defense-setup-panel" class="space-y-4">
+                        <div class="bg-brand-darkBg/40 p-4 border border-brand-cardBorder rounded-xl space-y-3">
+                            <h3 class="font-bold text-white text-sm">Grand Oral Defense Simulator</h3>
+                            <div class="space-y-2">
+                                <button onclick="selectJury('theorist')" id="jury-theorist" class="jury-btn active w-full p-2 bg-brand-900 border-2 border-brand-500 rounded-lg text-left"><h4 class="text-xs font-bold text-white">Dr Elena Rostova — Epistemologist</h4></button>
+                                <button onclick="selectJury('methodologist')" id="jury-methodologist" class="jury-btn w-full p-2 bg-brand-darkBg/60 border border-brand-cardBorder rounded-lg text-left"><h4 class="text-xs font-bold text-white">Prof. Marcus Vance — Methodologist</h4></button>
+                            </div>
+                            <button onclick="startDefenseSimulation()" class="w-full py-2.5 bg-brand-600 text-white rounded-lg font-bold text-xs">Start Examination</button>
+                        </div>
+                    </div>
+                    <div id="defense-active-panel" class="hidden flex flex-col h-full space-y-3">
+                        <div id="defense-dialogue-flow" class="bg-brand-darkBg border border-brand-cardBorder rounded-xl p-3 h-44 overflow-y-auto space-y-3.5 flex-1 flex flex-col"></div>
+                        <div class="space-y-2 shrink-0">
+                            <textarea id="defense-user-response-box" class="w-full h-20 bg-brand-darkBg border border-brand-cardBorder rounded-lg p-2.5 text-xs text-gray-300"></textarea>
+                            <div class="flex space-x-2"><button onclick="quitDefense()" class="flex-1 py-2 border border-brand-cardBorder text-gray-300 rounded text-[11px] font-bold">Resign</button><button onclick="submitDefenseArgument()" class="flex-1 py-2 bg-brand-600 text-white rounded text-[11px] font-bold">Submit Answer</button></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="intelview-resources" class="absolute inset-0 hidden overflow-y-auto p-4 space-y-4">
+                    <div>
+                        <h3 class="text-xs font-bold text-brand-300 uppercase tracking-wider font-sans">Figures & Index Structurés</h3>
+                        <p class="text-[10px] text-gray-400 mt-0.5">Éléments graphiques repérés automatiquement dans le texte par le moteur de parsing.</p>
+                    </div>
+                    <div class="grid grid-cols-1 gap-3.5" id="resources-grid"></div>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <div id="paste-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-50 p-4">
+        <div class="bg-brand-cardBg border border-brand-cardBorder rounded-xl max-w-lg w-full p-6 space-y-4">
+            <h3 class="text-sm font-bold text-white">Paste Text Ingestion</h3>
+            <textarea id="paste-thesis-input" class="w-full h-48 bg-brand-darkBg border border-brand-cardBorder rounded-lg p-3 text-xs text-gray-300"></textarea>
+            <div class="flex space-x-2"><button onclick="closePasteModal()" class="flex-1 py-2 border border-brand-cardBorder text-gray-400 rounded text-xs font-bold">Cancel</button><button onclick="handlePasteIngest()" class="flex-1 py-2 bg-brand-600 text-white rounded text-xs font-bold">Structurize</button></div>
+        </div>
+    </div>
+
+    <div id="generic-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+        <div class="bg-brand-cardBg border border-brand-cardBorder rounded-xl max-w-md w-full p-6 space-y-3.5">
+            <h3 class="text-sm font-bold text-white" id="generic-modal-title">Info</h3>
+            <p class="text-xs text-gray-400" id="generic-modal-body">...</p>
+            <button onclick="closeGenericModal()" class="w-full py-2 bg-brand-600 text-white rounded text-xs font-bold">Close</button>
+        </div>
+    </div>
+
+    <script>
+	const i18n = {
+    fr: { "Analyze": "Analyser", "AI Assistant": "Assistant IA", "Figure": "Figure", "Next": "Suivant" },
+    en: { "Analyze": "Analyze", "AI Assistant": "AI Assistant", "Figure": "Figure", "Next": "Next" }
+};
+let currentLang = 'fr';
+
+function toggleLanguage() {
+    currentLang = currentLang === 'fr' ? 'en' : 'fr';
+    document.getElementById("lang-btn-text").innerText = currentLang.toUpperCase();
+    // Ici, tu devras appeler des fonctions de rafraîchissement des textes de ton interface
+    alert("Interface passée en " + currentLang.toUpperCase());
+}
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+        const workspaceState = {
+            currentDocTitle: "Thesis_Speech_Synthesis_Transformers.pdf",
+            currentPage: 1, totalPages: 5, zoom: 1.0, activeIntelTab: "chat",
+            chatHistory: [], juryPersona: "theorist", activeQuiz: null, quizStep: 0, quizScore: 0, quizCorrectCount: 0, defenseTurn: 0, pdfDoc: null
+        };
+
+        // TABLEAU DYNAMIQUE DES FIGURES (Vidée et ré-alimentée automatiquement)
+        let academicAssets = [];
+
+        let pdfDatabase = {
+            1: { title: "1. Abstract", rawText: "ABSTRACT: Neural speech synthesis models struggle. Figure 1: Global architecture overview of the localized convolutional position mask.", htmlContent: `<p>Demo Content</p>` },
+            2: { title: "2. Review", rawText: "LITERATURE: FastSpeech-2 corrects inference speed. Table 1: Benchmark comparative latency tracking across microchips.", htmlContent: `<p>Demo Content</p>` },
+            3: { title: "3. Architecture", rawText: "Fig. 2 - Mel-spectrogram adversarial vocoder output. Explanation of the token position encoder.", htmlContent: `<p>Demo Content</p>` },
+            4: { title: "4. Results", rawText: "RESULTS: We demonstrate latency. Tableau III : Comparaison des scores MOS obtenus.", htmlContent: `<p>Demo Content</p>` },
+            5: { title: "5. Conclusion", rawText: "Conclusion text.", htmlContent: `<p>Demo Content</p>` }
+        };
+
+        function saveApiKey(val) { localStorage.setItem("user_gemini_api_key", val.trim()); }
+        function getApiKey() { return document.getElementById("user-gemini-key").value.trim(); }
+        function toggleKeyVisibility() {
+            const k = document.getElementById("user-gemini-key"), ic = document.getElementById("toggle-key-icon");
+            if (k.type === "password") { k.type = "text"; ic.className = "fa-solid fa-eye-slash"; } else { k.type = "password"; ic.className = "fa-solid fa-eye"; }
+        }
+
+        function showGenericModal(t, b) { document.getElementById("generic-modal-title").innerHTML = t; document.getElementById("generic-modal-body").innerHTML = b; document.getElementById("generic-modal").classList.remove("hidden"); }
+        function closeGenericModal() { document.getElementById("generic-modal").classList.add("hidden"); }
+        function showExplanationModal() { showGenericModal("Active Context", "Gemini targets the exact pages selected in your sidebar range."); }
+        function openPasteModal() { document.getElementById("paste-modal").classList.remove("hidden"); }
+        function closePasteModal() { document.getElementById("paste-modal").classList.add("hidden"); }
+        function triggerFileUpload() { document.getElementById("real-pdf-uploader").click(); }
+        function escapeHTML(str) { return str.replace(/[&<>'"]/g, t => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[t] || t)); }
+
+        function extractCleanTitle(text, pageNum) {
+            if (!text || !text.trim()) return `Page ${pageNum}`;
+            const l = text.split('\n').map(x => x.trim()).filter(x => x);
+            return l[0] ? (l[0].length > 30 ? l[0].substring(0, 28) + "..." : l[0]) : `Page ${pageNum}`;
+        }
+
+        // ============================================================================
+        // MOTEUR D'EXTRACTION DYNAMIQUE DES FIGURES (SCANNER REGEX)
+        // ============================================================================
+        function scanAndRegisterFigures() {
+            academicAssets = [];
+            let figCounter = 1;
+
+            // Regex intelligent : Repère "Figure 1 : titre", "Fig. 3 - titre", "Tableau IV. titre"
+            // Exige impérativement un séparateur (:, ., -) après le numéro pour éviter de capter les phrases du style "comme vu dans la figure 1 nous avons..."
+            const captionRegex = /\b(Figure|Fig\.?|Table|Tableau|Schéma|Diagram|Graph|Chart)\s+(\d+[A-Z]?|[IVXLCDM]+)\s*[:.\-–—]\s*([^\n\r]{3,110})/gi;
+
+            Object.entries(pdfDatabase).forEach(([pageStr, pageData]) => {
+                const pageNum = parseInt(pageStr);
+                const text = pageData.rawText;
+                if (!text) return;
+
+                let match;
+                captionRegex.lastIndex = 0;
+
+                while ((match = captionRegex.exec(text)) !== null) {
+                    const typeWord = match[1]; // Ex: "Figure"
+                    const number = match[2];   // Ex: "1"
+                    let rawTitle = match[3].trim(); 
+
+                    // On coupe proprement le titre à la première fin de phrase détectée
+                    const sentenceEnd = rawTitle.search(/\.\s|\.$/);
+                    if (sentenceEnd !== -1) rawTitle = rawTitle.substring(0, sentenceEnd);
+
+                    let assetType = "diagram";
+                    const lowerType = typeWord.toLowerCase();
+                    if (lowerType.includes("tab")) assetType = "table";
+                    else if (lowerType.includes("graph") || lowerType.includes("chart")) assetType = "chart";
+
+                    academicAssets.push({
+                        id: `auto_fig_${figCounter++}`,
+                        title: `${typeWord} ${number}`,
+                        type: assetType,
+                        page: pageNum,
+                        caption: rawTitle || "Élément graphique indexé."
+                    });
+                }
+            });
+
+            // Sécurité visuelle si le PDF ne contient aucune légende formelle
+            if (academicAssets.length === 0) {
+                academicAssets.push({
+                    id: "no_fig", title: "Aucune légende explicite", type: "info", page: 1,
+                    caption: "Le scanner n'a repéré aucune formulation de type 'Figure X : [Titre]' ou 'Tableau Y' dans ce document."
+                });
+            }
+
+            document.getElementById("fig-tab-count").innerText = academicAssets.length;
+            renderResourcesGrid();
+        }
+
+        function renderResourcesGrid() {
+            const grid = document.getElementById("resources-grid"); grid.innerHTML = "";
+            academicAssets.forEach((asset, idx) => {
+                let icon = "fa-solid fa-chart-line";
+                if (asset.type === "diagram") icon = "fa-solid fa-network-wired";
+                if (asset.type === "table") icon = "fa-solid fa-table";
+                if (asset.type === "info") icon = "fa-solid fa-circle-info";
+
+                grid.innerHTML += `
+                    <div class="bg-brand-darkBg/50 border border-brand-cardBorder rounded-xl p-3.5 space-y-2.5 transition hover:border-brand-500/40">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-white flex items-center gap-2 truncate pr-2">
+                                <i class="${icon} text-brand-500 shrink-0"></i>
+                                <span>${escapeHTML(asset.title)}</span>
+                            </span>
+                            <span class="text-[9px] bg-brand-900 text-brand-300 px-2 py-0.5 rounded font-mono shrink-0">Page ${asset.page}</span>
+                        </div>
+                        <p class="text-[11px] text-gray-400 leading-relaxed font-sans">${escapeHTML(asset.caption)}</p>
+                        ${asset.type !== "info" ? `
+                        <div class="flex space-x-2 pt-1.5 border-t border-brand-cardBorder/40">
+                            <button onclick="viewResourceInPDF(${asset.page})" class="flex-1 py-1.5 bg-brand-900/60 hover:bg-brand-900 text-brand-300 hover:text-white text-[11px] font-semibold rounded transition">
+                                <i class="fa-solid fa-eye mr-1"></i> Page ${asset.page}
+                            </button>
+                            <button onclick="discussResourceWithAI(${idx})" class="flex-1 py-1.5 bg-brand-600 hover:bg-brand-500 text-white text-[11px] font-semibold rounded transition shadow-md">
+                                ✨ Analyser
+                            </button>
+                        </div>` : ''}
+                    </div>
+                `;
+            });
+        }
+
+        function viewResourceInPDF(page) {
+            scrollToPage(page);
+            const card = document.getElementById(`page-card-${page}`);
+            if (card) { card.classList.add("ring-4", "ring-brand-500"); setTimeout(() => card.classList.remove("ring-4", "ring-brand-500"), 1200); }
+            if (window.innerWidth < 768) switchMobileTab('pdf');
+        }
+
+        function discussResourceWithAI(assetIndex) {
+            const asset = academicAssets[assetIndex]; if (!asset) return;
+            setActiveIntelTab('chat');
+            document.getElementById("user-chat-input").value = `Explique en détail l'apport de : "${asset.title} - ${asset.caption}" (situé Page ${asset.page})`;
+            sendUserMessage();
+        }
+
+        // ============================================================================
+        // CYCLE DE CHARGEMENT
+        // ============================================================================
+        async function handleRealUpload(e) {
+            const files = e.target.files; if (!files.length) return;
+            const file = files[0], reader = new FileReader();
+            injectChatLoadingState();
+
+            reader.onload = async function() {
+                try {
+                    const typedarray = new Uint8Array(this.result);
+                    const pdf = await pdfjsLib.getDocument({
+                        data: typedarray,
+                        cMapUrl: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/cmaps/', cMapPacked: true,
+                        standardFontDataUrl: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/standard_fonts/'
+                    }).promise;
+                    
+                    workspaceState.pdfDoc = pdf;
+                    let fullText = ""; pdfDatabase = {};
+
+                    for (let pNum = 1; pNum <= pdf.numPages; pNum++) {
+                        const page = await pdf.getPage(pNum);
+                        const textContent = await page.getTextContent();
+                        const pageText = textContent.items.map(item => item.str).join(" ");
+                        fullText += pageText + "\n";
+                        pdfDatabase[pNum] = { title: `${pNum}. ${extractCleanTitle(pageText, pNum)}`, rawText: pageText, htmlContent: `Canvas PDF` };
+                    }
+
+                    workspaceState.totalPages = pdf.numPages; workspaceState.currentDocTitle = file.name; workspaceState.currentPage = 1;
+                    document.getElementById("current-doc-header-title").innerText = file.name;
+                    document.getElementById("word-count-badge").innerText = `${Math.round(fullText.split(/\s+/).length)} words`;
+
+                    removeChatLoadingState();
+                    renderStructureHierarchy(); populateContextDropdowns();
+                    await renderAllPdfCanvases();
+
+                    // DÉCLENCHEMENT DU SCANNER AUTOMATIQUE DES FIGURES !
+                    scanAndRegisterFigures();
+
+                    workspaceState.chatHistory.push({ role: "gemini", text: `📁 **Document intégré !** ${pdf.numPages} pages extraites. **${academicAssets.length} figures ou tableaux** ont été indexés automatiquement dans l'onglet Figures.` });
+                    renderChatHistory();
+
+                } catch (error) {
+                    removeChatLoadingState(); showGenericModal("PDF Error", error.message);
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function populateContextDropdowns() {
+            const s = document.getElementById("context-start-page"), e = document.getElementById("context-end-page");
+            s.innerHTML = ""; e.innerHTML = "";
+            for (let i = 1; i <= workspaceState.totalPages; i++) {
+                s.innerHTML += `<option value="${i}">Page ${i}</option>`; e.innerHTML += `<option value="${i}">Page ${i}</option>`;
+            }
+            s.value = 1; e.value = workspaceState.totalPages; updateRangeBadge();
+        }
+
+        function onContextRangeChange() {
+            if (parseInt(document.getElementById("context-start-page").value) > parseInt(document.getElementById("context-end-page").value)) {
+                document.getElementById("context-end-page").value = document.getElementById("context-start-page").value;
+            }
+            updateRangeBadge();
+        }
+
+        function updateRangeBadge() {
+            const s = document.getElementById("context-start-page").value, e = document.getElementById("context-end-page").value;
+            document.getElementById("range-badge-info").innerText = `${s} to ${e}`; document.getElementById("context-focus-name").innerText = `Pages ${s} to ${e}`;
+        }
+
+        function getSelectedContextText() {
+            let txt = "", s = parseInt(document.getElementById("context-start-page").value)||1, e = parseInt(document.getElementById("context-end-page").value)||workspaceState.totalPages;
+            for (let i = s; i <= e; i++) if (pdfDatabase[i]) txt += `[Page ${i}]: ${pdfDatabase[i].rawText}\n\n`;
+            return txt;
+        }
+
+        function renderDefaultPagesStack() {
+            const c = document.getElementById("pdf-pages-container"); c.innerHTML = "";
+            Object.entries(pdfDatabase).forEach(([p, d]) => {
+                c.innerHTML += `<div id="page-card-${p}" class="bg-white text-gray-900 rounded-xl shadow-2xl p-8 min-h-[700px] mb-6 flex flex-col justify-between"><div><div class="border-b pb-2 mb-4 text-[9px] text-gray-400 font-mono">PAGE ${p}</div><div class="text-xs text-gray-700 leading-relaxed">${d.htmlContent}</div></div><div class="border-t pt-2 text-[9px] text-gray-400 font-mono mt-4">Source: Demo</div></div>`;
+            });
+        }
+
+        async function renderAllPdfCanvases() {
+            const c = document.getElementById("pdf-pages-container"); c.innerHTML = "";
+            for (let p = 1; p <= workspaceState.totalPages; p++) c.innerHTML += `<div id="page-card-${p}" class="bg-white rounded-xl shadow-2xl p-4 mb-6"><div class="bg-gray-50 flex justify-center items-center min-h-[500px]" id="pdf-canvas-container-${p}"><span class="text-xs text-gray-400 font-mono animate-pulse">Rendering Page ${p}...</span></div></div>`;
+            for (let p = 1; p <= workspaceState.totalPages; p++) {
+                try {
+                    const page = await workspaceState.pdfDoc.getPage(p), canvas = document.createElement("canvas");
+                    canvas.className = "w-full h-auto rounded shadow-sm";
+                    document.getElementById(`pdf-canvas-container-${p}`).innerHTML = ""; document.getElementById(`pdf-canvas-container-${p}`).appendChild(canvas);
+                    const vp = page.getViewport({ scale: 1.5 }); canvas.height = vp.height; canvas.width = vp.width;
+                    await page.render({ canvasContext: canvas.getContext("2d"), viewport: vp }).promise;
+                } catch(e) {}
+            }
+        }
+
+        function scrollToPage(p) { const t = document.getElementById(`page-card-${p}`); if (t) t.scrollIntoView({ behavior: 'smooth' }); }
+        function renderStructureHierarchy() {
+    const l = document.getElementById("hierarchy-list");
+    l.innerHTML = "";
+    
+    Object.entries(pdfDatabase).forEach(([p, item]) => {
+        // Condition : On n'affiche le titre que s'il ne commence pas par "Figure", "Fig.", "Tableau"
+        // ou tout autre mot-clé lié aux assets graphiques
+        const isFigure = /^(Figure|Fig\.|Table|Tableau|Schéma|Diagram)/i.test(item.title);
+        
+        if (!isFigure) {
+            l.innerHTML += `
+                <button onclick="scrollToPage(${p})" class="w-full text-left p-2.5 rounded-lg text-xs text-gray-400 hover:bg-brand-cardBg/40 hover:text-brand-300 block truncate transition">
+                    <i class="fa-solid fa-file-lines mr-2 opacity-50"></i>${item.title}
+                </button>`;
+        }
+    });
+    
+    document.getElementById("pages-count-indicator").innerText = `${workspaceState.totalPages} Pages`;
+    document.getElementById("total-pages-num").innerText = workspaceState.totalPages;
+}
+
+        function setupScrollMonitoring() {
+            const scroller = document.getElementById("pdf-scroller");
+            scroller.addEventListener("scroll", () => {
+                let active = 1, min = Infinity, top = scroller.getBoundingClientRect().top;
+                for (let card of document.getElementById("pdf-pages-container").children) {
+                    const diff = Math.abs(card.getBoundingClientRect().top - top);
+                    if (diff < min) { min = diff; const m = card.id.match(/page-card-(\d+)/); if (m) active = parseInt(m[1]); }
+                }
+                if (active !== workspaceState.currentPage) {
+                    workspaceState.currentPage = active; document.getElementById("current-page-num").innerText = active;
+                    const pr = Math.round((active / workspaceState.totalPages) * 100);
+                    document.getElementById("reading-progress").innerText = `${pr}%`; document.getElementById("reading-progress-bar").style.width = `${pr}%`;
+                }
+            });
+        }
+
+        function changePage(d) { let n = workspaceState.currentPage + d; if (n >= 1 && n <= workspaceState.totalPages) scrollToPage(n); }
+        function adjustZoom(d) { workspaceState.zoom = Math.max(0.6, Math.min(1.6, workspaceState.zoom + d)); document.getElementById("zoom-indicator").innerText = `${Math.round(workspaceState.zoom*100)}%`; document.getElementById("pdf-pages-container").style.transform = `scale(${workspaceState.zoom})`; }
+
+        function setActiveIntelTab(tabId) {
+            workspaceState.activeIntelTab = tabId;
+            document.querySelectorAll("#col-chat-ai button[id^='inteltab-']").forEach(b => b.className = "flex-1 py-2.5 px-2 rounded-lg text-xs font-bold text-gray-400 hover:text-white flex items-center justify-center gap-1.5");
+            document.getElementById(`inteltab-${tabId}`).className = "flex-1 py-2.5 px-2 rounded-lg text-xs font-bold bg-brand-600 text-white shadow-md flex items-center justify-center gap-1.5";
+            ["chat", "quiz", "defense", "resources"].forEach(id => document.getElementById(`intelview-${id}`).classList.add("hidden"));
+            document.getElementById(`intelview-${tabId}`).classList.remove("hidden");
+        }
+
+        async function sendUserMessage() {
+            const inp = document.getElementById("user-chat-input"), txt = inp.value.trim(); if (!txt || !getApiKey()) return;
+            workspaceState.chatHistory.push({ role: "user", text: txt }); inp.value = ""; renderChatHistory(); injectChatLoadingState();
+            try {
+                const res = await callGemini({ contents: [{ parts: [{ text: `Context:\n${getSelectedContextText()}\n\nQuestion: ${txt}` }] }], systemInstruction: { parts: [{ text: "Answer precisely using LaTeX for math." }] } });
+                removeChatLoadingState(); workspaceState.chatHistory.push({ role: "gemini", text: res.candidates[0].content.parts[0].text }); renderChatHistory();
+            } catch(e) { removeChatLoadingState(); }
+        }
+
+        function handleChatKeyDown(e) { if (e.key === "Enter") sendUserMessage(); }
+        function clearChatHistory() { initializeChatWithTutor(); }
+        function injectChatLoadingState() { document.getElementById("chat-messages").innerHTML += `<div id="ai-loading-bubble" class="p-3 text-xs text-brand-500 font-bold animate-pulse">Gemini is thinking...</div>`; }
+        function removeChatLoadingState() { const b = document.getElementById("ai-loading-bubble"); if (b) b.remove(); }
+        function renderChatHistory() {
+            const c = document.getElementById("chat-messages"); c.innerHTML = "";
+            workspaceState.chatHistory.forEach(m => {
+                const u = m.role === "user";
+                c.innerHTML += `<div class="flex ${u?"justify-end":"justify-start"}"><div class="max-w-[85%] rounded-xl p-3 text-xs ${u?"bg-brand-600 text-white":"bg-brand-darkBg/60 border border-brand-cardBorder text-gray-200"}">${m.text}</div></div>`;
+            });
+            c.scrollTop = c.scrollHeight;
+        }
+
+        function updateChatSuggestions() {
+            const c = document.getElementById("quick-prompts-container"); c.innerHTML = "";
+            (["Summarize active range", "Explain core formulas", "What are key conclusions?"]).forEach(p => c.innerHTML += `<button onclick="document.getElementById('user-chat-input').value='${p}';sendUserMessage();" class="px-2.5 py-1 bg-brand-cardBg border border-brand-cardBorder rounded-full text-[10px] text-gray-300 shrink-0">${p}</button>`);
+        }
+
+        function initializeChatWithTutor() { workspaceState.chatHistory = [{ role: "gemini", text: `Welcome to **AuraAcademy**! Document integrated.` }]; renderChatHistory(); updateChatSuggestions(); }
+
+        async function startDynamicQuiz() {
+            if (!getApiKey()) return; document.getElementById("quiz-setup-panel").classList.add("hidden"); document.getElementById("quiz-play-panel").classList.remove("hidden");
+            try {
+                const res = await callGemini({ contents: [{ parts: [{ text: `Create 3 MCQ quiz in JSON from:\n${getSelectedContextText()}` }] }], generationConfig: { responseMimeType: "application/json", responseSchema: { type: "OBJECT", properties: { quizzes: { type: "ARRAY", items: { type: "OBJECT", properties: { question: {type:"STRING"}, choices: {type:"ARRAY", items:{type:"STRING"}}, correct: {type:"INTEGER"}, feedback: {type:"STRING"} }, required: ["question", "choices", "correct", "feedback"] } } }, required: ["quizzes"] } } });
+                workspaceState.activeQuiz = JSON.parse(res.candidates[0].content.parts[0].text).quizzes; workspaceState.quizStep = 0; workspaceState.quizScore = 0; renderQuizQuestion();
+            } catch(e) { resetQuiz(); }
+        }
+
+        function renderQuizQuestion() {
+            const q = workspaceState.activeQuiz[workspaceState.quizStep]; document.getElementById("quiz-question-text").innerText = q.question; document.getElementById("quiz-answers-container").innerHTML = "";
+            q.choices.forEach((c, i) => document.getElementById("quiz-answers-container").innerHTML += `<button onclick="onSelectQuizChoice(${i})" class="w-full text-left p-3 bg-brand-darkBg border border-brand-cardBorder rounded-lg text-xs">${c}</button>`);
+        }
+        function onSelectQuizChoice(i) {
+            const q = workspaceState.activeQuiz[workspaceState.quizStep], fb = document.getElementById("quiz-feedback-box");
+            fb.innerHTML = i === q.correct ? `<strong class="text-emerald-400">Correct:</strong> ${q.feedback}` : `<strong class="text-rose-400">Incorrect:</strong> ${q.feedback}`;
+            fb.classList.remove("hidden"); document.getElementById("quiz-next-btn").classList.remove("hidden");
+        }
+        function nextQuizQuestion() { workspaceState.quizStep++; if(workspaceState.quizStep < workspaceState.activeQuiz.length) renderQuizQuestion(); else { document.getElementById("quiz-play-panel").classList.add("hidden"); document.getElementById("quiz-report-panel").classList.remove("hidden"); } }
+        function resetQuiz() { document.getElementById("quiz-setup-panel").classList.remove("hidden"); document.getElementById("quiz-play-panel").classList.add("hidden"); document.getElementById("quiz-report-panel").classList.add("hidden"); }
+        function quitQuiz() { resetQuiz(); }
+
+        const juryPersonas = { theorist: { name: "Dr Elena Rostova", style: "Epistemology" }, methodologist: { name: "Prof. Marcus Vance", style: "Methods" } };
+        function selectJury(j) { workspaceState.juryPersona = j; }
+        async function startDefenseSimulation() { document.getElementById("defense-setup-panel").classList.add("hidden"); document.getElementById("defense-active-panel").classList.remove("hidden"); document.getElementById("defense-dialogue-flow").innerHTML = `<div class="p-3 bg-brand-cardBg rounded text-xs">"Examiner ready. Present argument."</div>`; }
+        async function submitDefenseArgument() { const b = document.getElementById("defense-user-response-box"); document.getElementById("defense-dialogue-flow").innerHTML += `<div class="p-3 text-right text-xs text-brand-400">${b.value}</div>`; b.value = ""; }
+        function quitDefense() { document.getElementById("defense-setup-panel").classList.remove("hidden"); document.getElementById("defense-active-panel").classList.add("hidden"); }
+        async function triggerSpeechSynthesizer() { alert("TTS requires active API server."); }
+        async function handlePasteIngest() { closePasteModal(); scanAndRegisterFigures(); }
+
+        async function callGemini(payload) {
+            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${getApiKey()}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+            return await res.json();
+        }
+
+        function switchMobileTab(t) { ["structure", "pdf-view", "chat-ai"].forEach(id => document.getElementById(`col-${id}`).classList.add("mobile-hidden")); if(t==="structure") document.getElementById("col-structure").classList.remove("mobile-hidden"); if(t==="pdf") document.getElementById("col-pdf-view").classList.remove("mobile-hidden"); if(t==="chat") document.getElementById("col-chat-ai").classList.remove("mobile-hidden"); }
+
+        window.onload = function() {
+            renderStructureHierarchy(); populateContextDropdowns(); renderDefaultPagesStack();
+            initializeChatWithTutor(); scanAndRegisterFigures(); setupScrollMonitoring();
+        };
+    </script>
+</body>
+</html>
